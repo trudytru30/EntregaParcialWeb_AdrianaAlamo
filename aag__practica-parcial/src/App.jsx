@@ -1,17 +1,22 @@
+
 import { useState, useEffect } from 'react';
 import SearchBar from './components/SearchBar';
 import SeriesList from './components/SeriesList';
 import FavoritesList from './components/FavoritesList';
 import SerieDetails from './components/SerieDetails';
+import Filters from './components/Filters';
 import './App.css';
 
 function App() {
   // Estados principales
   const [series, setSeries] = useState([]);
+  const [filteredSeries, setFilteredSeries] = useState([]);
   const [favorites, setFavorites] = useState([]);
   const [selectedSerie, setSelectedSerie] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [genreFilter, setGenreFilter] = useState('');
+  const [sortOption, setSortOption] = useState('');
 
   // Cargar favoritos desde localStorage al montar el componente
   useEffect(() => {
@@ -29,6 +34,38 @@ function App() {
   useEffect(() => {
     localStorage.setItem('tvmaze-favorites', JSON.stringify(favorites));
   }, [favorites]);
+
+  // Cargar series populares al iniciar la aplicación
+  useEffect(() => {
+    const loadInitialSeries = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        const response = await fetch('https://api.tvmaze.com/shows');
+        
+        if (!response.ok) {
+          throw new Error('Error al cargar series');
+        }
+
+        const data = await response.json();
+        
+        // Convertir al formato de búsqueda {show: {...}}
+        const formattedData = data.map(show => ({ show }));
+        
+        // Mostrar las primeras 20 series
+        setSeries(formattedData.slice(0, 20));
+        
+      } catch (error) {
+        console.error('Error al cargar series iniciales:', error);
+        setError('Error al cargar series iniciales');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadInitialSeries();
+  }, []);
 
   // Función para buscar series
   const handleSearch = async (searchTerm) => {
